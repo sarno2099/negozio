@@ -1,0 +1,23 @@
+$kind: http-request
+url: http://localhost:8080/negozio/prezzi-prodotti/add
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"id\": {\r
+
+    \    \"codiceProdotto\": 17,\r
+
+    \    \"dataInizio\": \"2030-11-01\",\r
+
+    \    \"dataFine\": \"2030-11-20\"\r
+
+    \  },\r
+
+    \  \"prezzo\": 0.1,\r
+
+    \  \"iva\": 0.1\r
+
+    }"
+order: 3000

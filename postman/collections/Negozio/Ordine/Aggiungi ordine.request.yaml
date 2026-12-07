@@ -1,0 +1,21 @@
+$kind: http-request
+url: http://localhost:8080/negozio/ordini/add
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \r
+
+    \  \"cliente\": {\r
+
+    \    \"codiceCliente\": 15\r
+
+    \  },\r
+
+    \  \"dataOrdine\": \"2026-12-01\",\r
+
+    \  \"totaleOrdineCalcolato\": 0\r
+
+    }"
+order: 3000

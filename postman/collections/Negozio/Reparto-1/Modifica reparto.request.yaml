@@ -1,0 +1,11 @@
+$kind: http-request
+url: http://localhost:8080/negozio/reparti/update/344
+method: PUT
+body:
+  type: json
+  content: "{\r
+
+    \  \"descrizione\": \"postaManUpdate\"\r
+
+    }"
+order: 4000

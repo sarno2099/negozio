@@ -1,0 +1,4 @@
+$kind: http-request
+url: http://localhost:8080/negozio/prezzi-prodotti/prezzo/17/01-01-2026/31-12-2026
+method: GET
+order: 2000

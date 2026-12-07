@@ -1,0 +1,17 @@
+$kind: http-request
+url: http://localhost:8080/negozio/ordini/update/13
+method: PUT
+body:
+  type: json
+  content: "{\r
+
+    \    \"dataOrdine\": \"2020-12-20\",\r
+
+    \    \"cliente\": {\r
+
+    \        \"codiceCliente\": 15\r
+
+    \    }\r
+
+    }"
+order: 4000

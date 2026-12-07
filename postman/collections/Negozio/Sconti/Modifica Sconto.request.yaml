@@ -1,0 +1,21 @@
+$kind: http-request
+url: http://localhost:8080/negozio/sconti/update/26
+method: PUT
+body:
+  type: json
+  content: "{\r
+
+    \  \"dataInizio\": \"2026-01-01\",\r
+
+    \  \"dataFine\": \"2026-12-31\",\r
+
+    \  \"sconto\": 15,\r
+
+    \     \"cartaFedelta\": {\r
+
+    \        \"codiceCarta\": 43\r
+
+    \        }\r
+
+    }"
+order: 4000

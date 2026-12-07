@@ -1,0 +1,41 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestione Reparti</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <h1>Gestione Reparti</h1>
+
+    <h2>Inserisci / Modifica reparto</h2>
+
+    <input type="hidden" id="codiceReparto">
+
+    <input type="text" id="descrizione"
+           placeholder="Descrizione reparto">
+
+    <button onclick="salvaReparto()">Salva</button>
+    <button onclick="pulisciForm()">Annulla</button>
+
+    <h2>Elenco reparti</h2>
+
+    <button onclick="caricaReparti()">Aggiorna elenco</button>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Codice</th>
+                <th>Descrizione</th>
+                <th>Operazioni</th>
+            </tr>
+        </thead>
+        <tbody id="listaReparti"></tbody>
+    </table>
+
+    <script src="scriptCategoria.js"></script>
+
+</body>
+</html>

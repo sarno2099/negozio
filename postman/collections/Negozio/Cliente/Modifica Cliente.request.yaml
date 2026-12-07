@@ -1,0 +1,17 @@
+$kind: http-request
+url: http://localhost:8080/negozio/clienti/update/16
+method: PUT
+body:
+  type: json
+  content: "{\r
+
+    \  \"cognome\": \"string\",\r
+
+    \  \"nome\": \"string\",\r
+
+    \  \"dataNascita\": \"2026-11-21\",\r
+
+    \  \"email\": \"anna@anna.it\"\r
+
+    }"
+order: 4000

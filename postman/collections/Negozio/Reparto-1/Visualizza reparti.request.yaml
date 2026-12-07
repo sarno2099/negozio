@@ -1,0 +1,6 @@
+$kind: http-request
+url: http://localhost:8080/negozio/reparti/get-reparti
+method: GET
+headers:
+  Authorization: "{{bearer_token_1bb7}}"
+order: 2000

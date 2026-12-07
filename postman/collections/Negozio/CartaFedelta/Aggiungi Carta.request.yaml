@@ -1,0 +1,17 @@
+$kind: http-request
+url: http://localhost:8080/negozio/carte-fedelta/add
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"cliente\": {\r
+
+    \    \"codiceCliente\": 16\r
+
+    \  },\r
+
+    \  \"punti\": 23\r
+
+    }"
+order: 3000

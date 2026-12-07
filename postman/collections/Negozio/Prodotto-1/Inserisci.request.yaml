@@ -1,0 +1,19 @@
+$kind: http-request
+url: http://localhost:8080/negozio/prodotti/add
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"descrizione\": \"postaMan\",\r
+
+    \  \"reparto\": {\r
+
+    \    \"codiceReparto\": 33\r
+
+    \  },\r
+
+    \  \"quantita\": 5\r
+
+    }"
+order: 3000

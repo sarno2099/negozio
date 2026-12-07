@@ -1,0 +1,25 @@
+$kind: http-request
+url: http://localhost:8080/negozio/dettagli-ordine/add
+method: POST
+headers:
+  Authorization: Bearer abc
+body:
+  type: json
+  content: "{\r
+
+    \  \"ordine\": {\r
+
+    \    \"codiceOrdine\": 15\r
+
+    \  },\r
+
+    \  \"prodotto\": {\r
+
+    \    \"codiceProdotto\": 10\r
+
+    \  },\r
+
+    \  \"quantitaOrdinata\": 3\r
+
+    }"
+order: 3000

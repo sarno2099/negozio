@@ -1,0 +1,13 @@
+$kind: http-request
+url: http://localhost:8080/negozio/prezzi-prodotti/update/16/01-11-2030/20-11-2030
+method: PUT
+body:
+  type: json
+  content: "{\r
+
+    \  \"prezzo\": 20.1,\r
+
+    \  \"iva\": 3.2\r
+
+    }"
+order: 4000

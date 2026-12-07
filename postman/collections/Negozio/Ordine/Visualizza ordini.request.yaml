@@ -1,0 +1,4 @@
+$kind: http-request
+url: http://localhost:8080/negozio/ordini/get-ordini
+method: GET
+order: 1000

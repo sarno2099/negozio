@@ -1,0 +1,4 @@
+$kind: http-request
+url: http://localhost:8080/negozio/prezzi-prodotti/delete/17/01-11-2030/20-11-2030
+method: DELETE
+order: 5000

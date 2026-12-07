@@ -1,0 +1,17 @@
+$kind: http-request
+url: http://localhost:8080/negozio/clienti/add
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"cognome\": \"Anna\",\r
+
+    \  \"nome\": \"Anna\",\r
+
+    \  \"dataNascita\": \"2001-04-10\",\r
+
+    \  \"email\": \"anna@anna.it\"\r
+
+    }"
+order: 3000

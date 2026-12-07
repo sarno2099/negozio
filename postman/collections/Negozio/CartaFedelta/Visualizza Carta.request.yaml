@@ -1,0 +1,4 @@
+$kind: http-request
+url: http://localhost:8080/negozio/carte-fedelta/carta/23
+method: GET
+order: 2000

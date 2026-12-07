@@ -1,0 +1,12 @@
+$kind: http-request
+description: ""
+url: http://localhost:8080/negozio/prodotti/prodotto/
+method: GET
+body:
+  type: json
+  content: "{\r
+
+    \  \"descrizione\": \"postaMan2\"\r
+
+    }"
+order: 1000

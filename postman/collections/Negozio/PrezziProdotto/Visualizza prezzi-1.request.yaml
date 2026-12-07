@@ -1,0 +1,5 @@
+$kind: http-request
+name: Visualizza prezzi
+url: http://localhost:8080/negozio/prezzi-prodotti/get-prezzi
+method: GET
+order: 1000
