@@ -23,7 +23,7 @@ import it.corsospring.service.ClienteService;
 @RestController
 @RequestMapping("/clienti")
 public class ClienteController {
-
+	//classse Giu
     private static final Logger logger = LoggerFactory.getLogger(ClienteController.class);
 
     @Autowired
