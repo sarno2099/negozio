@@ -1,6 +1,6 @@
 # Negozio – REST API
 
-Back-End per la gestione di un'attività commerciale: anagrafica prodotti e reparti, listini con validità temporale, clienti con carta fedeltà e sconti, ordini con calcolo automatico dei totali e fatture in PDF. È sviluppato con **Java 17 e Spring Boot** e usa **PostgreSQL** come database. Gli endpoint sono protetti da **JWT**.
+Back-End per la gestione di un'attività commerciale: anagrafica prodotti e reparti, listini con validità temporale, clienti con carta fedeltà e sconti, ordini con calcolo automatico dei totali e fatture in PDF. È sviluppato con **Java 17 e Spring Boot** e usa **PostgreSQL** come database. L'autenticazione è basata su **JWT** e, per ora, protegge solo la gestione dei reparti (vedi [Autenticazione](#autenticazione)).
 
 ## Indice
 
@@ -12,6 +12,7 @@ Back-End per la gestione di un'attività commerciale: anagrafica prodotti e repa
 - [Installazione e avvio](#installazione-e-avvio)
 - [Autenticazione](#autenticazione)
 - [Endpoint](#endpoint)
+- [Importazione clienti da CSV](#importazione-clienti-da-csv)
 - [Regole di business](#regole-di-business)
 - [Documentazione e test delle API](#documentazione-e-test-delle-api)
 - [Log](#log)
@@ -27,7 +28,8 @@ Back-End per la gestione di un'attività commerciale: anagrafica prodotti e repa
 - **Ordini** con totale di riga e totale ordine calcolati dal sistema.
 - **Gestione della giacenza**: la quantità del prodotto si aggiorna a ogni inserimento, modifica o cancellazione di una riga ordine.
 - **Fatture PDF** generate con OpenPDF, numerate per anno e progressivo e salvate nel database.
-- **Autenticazione JWT** stateless con Spring Security.
+- **Importazione clienti da file CSV**: il file viene caricato via API e un'elaborazione automatica periodica lo valida e inserisce i clienti nel database.
+- **Autenticazione JWT** stateless con Spring Security, attualmente applicata solo agli endpoint `/reparti/**`.
 - **Log su console e su file** con rotazione.
 
 ## Tecnologie
@@ -61,13 +63,15 @@ negozio/
 │   │   │   ├── controller/      # endpoint REST e gestione eccezioni
 │   │   │   ├── service/         # logica applicativa, JWT, generazione PDF
 │   │   │   ├── repository/      # interfacce Spring Data JPA
+│   │   │   ├── scheduler/       # elaborazione periodica dei file CSV dei clienti
 │   │   │   ├── entità/          # entità JPA
 │   │   │   ├── chiaviComposte/  # chiavi primarie composte
 │   │   │   ├── response/        # oggetti di risposta delle API
 │   │   │   └── security/        # SecurityConfig e JwtFilter
 │   │   └── resources/
 │   │       ├── application.properties
-│   │       └── logback-spring.xml
+│   │       ├── logback-spring.xml
+│   │       └── static/          # pagine HTML di esempio (gestione reparti)
 │   └── test/
 ├── mvnw / mvnw.cmd
 └── pom.xml
@@ -156,7 +160,15 @@ Oppure avviare `NegozioApplication` da Spring Tool Suite o da un altro IDE. L'ap
 
 ## Autenticazione
 
-Tutti gli endpoint richiedono un token JWT, **tranne** `POST /api/log/login`.
+L'autenticazione JWT è attiva **solo sugli endpoint dei reparti** (`/reparti/**`). Tutte le altre classi (prodotti, prezzi, clienti, carte fedeltà, sconti, ordini, dettagli ordine, fatture e importazione CSV) sono al momento **accessibili senza token**.
+
+| Percorso | Token JWT |
+|---|---|
+| `POST /api/log/login` | Non richiesto (pubblico) |
+| `/reparti/**` | **Obbligatorio** |
+| Tutti gli altri endpoint | Non richiesto |
+
+Per questo motivo `JwtFilter` verifica il token solo sulle richieste che iniziano con `/reparti`: su tutte le altre un eventuale header `Authorization` viene ignorato. La regola è definita in `SecurityConfig` (`authorizeHttpRequests`) e in `JwtFilter.shouldNotFilter`; per proteggere altre risorse vanno aggiornati entrambi i punti.
 
 **1. Ottenere il token**
 
@@ -179,11 +191,11 @@ INSERT INTO utenti (utenza, password) VALUES ('admin', 'password');
 **2. Usare il token**
 
 ```http
-GET /prodotti/get-prodotti
+GET /reparti/get-reparti
 Authorization: Bearer <token>
 ```
 
-Il token è valido per **24 ore**. Un token non valido o scaduto produce `401`.
+Il token è valido per **24 ore**. Su `/reparti/**` un token non valido o scaduto produce `401`, mentre una richiesta senza token viene rifiutata da Spring Security (`403`).
 
 ## Endpoint
 
@@ -206,6 +218,84 @@ Altri endpoint:
 |---|---|---|
 | `POST` | `/api/log/login` | Login e generazione del token (pubblico) |
 | `GET` | `/api/fatture/ordine/{codiceOrdine}` | Genera o recupera la fattura PDF dell'ordine |
+| `POST` | `/api/clienti/importa-csv` | Carica un file CSV di clienti (`multipart/form-data`, campo `file`); vedi [Importazione clienti da CSV](#importazione-clienti-da-csv) |
+
+Solo gli endpoint `/reparti/**` richiedono il token JWT (vedi [Autenticazione](#autenticazione)).
+
+## Importazione clienti da CSV
+
+I clienti possono essere inseriti in blocco caricando un file CSV. Il caricamento e l'elaborazione sono due fasi separate: l'API salva il file in una cartella di ingresso, poi uno scheduler lo prende in carico, lo valida e lo importa.
+
+### Fase 1: caricamento
+
+```http
+POST /api/clienti/importa-csv
+Content-Type: multipart/form-data
+
+file=<clienti.csv>
+```
+
+Il file viene copiato nella cartella `INGRESSO` senza essere ancora elaborato. Risposte possibili:
+
+| Codice | Significato |
+|---|---|
+| `202 Accepted` | File caricato, in attesa di elaborazione |
+| `400 Bad Request` | File vuoto o mancante, nome del file mancante, estensione diversa da `.csv` |
+| `409 Conflict` | Esiste già un file con lo stesso nome nella cartella `INGRESSO` |
+| `500 Internal Server Error` | Errore durante la scrittura del file |
+
+La risposta `202` indica solo che il file è stato ricevuto: l'esito dell'importazione non viene restituito dall'API, ma va controllato nelle cartelle `SUCCESSO` e `SCARTO` (e sulla console).
+
+### Fase 2: elaborazione automatica
+
+`ClienteScheduler` (abilitato con `@EnableScheduling`) controlla la cartella `INGRESSO` **ogni 10 secondi** (`fixedDelay`, quindi 10 secondi dopo la fine dell'esecuzione precedente) e per ogni file `.csv` trovato:
+
+1. lo sposta in `TEMPORANEA`;
+2. lo legge e lo valida (`ElaborazioneCsvService.leggiFile`);
+3. salva tutti i clienti nel database (`saveAll`);
+4. sposta il file in `SUCCESSO`, oppure in `SCARTO` se qualunque passo precedente fallisce.
+
+La validazione è **tutto o niente**: al primo errore l'intero file viene scartato e non viene inserito nessun cliente.
+
+| Cartella | Contenuto |
+|---|---|
+| `INGRESSO` | File caricati in attesa di elaborazione |
+| `TEMPORANEA` | File in lavorazione |
+| `SUCCESSO` | File importati correttamente |
+| `SCARTO` | File non validi o non importabili |
+
+### Formato del file
+
+- Codifica **UTF-8** (un eventuale BOM viene ignorato) e separatore **virgola**.
+- Prima riga di intestazione, esattamente `nome,cognome,mail,data_nascita` (senza distinzione tra maiuscole e minuscole).
+- Le righe vuote vengono ignorate.
+- Data di nascita nel formato `yyyy-MM-dd`.
+
+```csv
+nome,cognome,mail,data_nascita
+Mario,Rossi,mario.rossi@example.com,1985-03-12
+Giulia,Bianchi,giulia.bianchi@example.com,1992-11-30
+```
+
+Il file viene scartato se:
+
+- è vuoto, non contiene righe di dati o ha un'intestazione diversa da quella attesa;
+- una riga non ha esattamente 4 colonne (per questo i valori **non possono contenere virgole**);
+- nome o cognome sono mancanti;
+- l'email è vuota o non ha un formato valido;
+- la data non è nel formato `yyyy-MM-dd` oppure è nel futuro.
+
+Il messaggio di errore, con il numero della riga, viene stampato sulla console: lo scheduler usa `System.out` e `printStackTrace`, quindi questi messaggi non finiscono in `logs/negozio.log`. Non c'è alcun controllo sui duplicati: caricare due volte lo stesso contenuto (con nomi di file diversi) inserisce i clienti due volte.
+
+### Configurazione delle cartelle
+
+I percorsi delle quattro cartelle sono **scritti direttamente nel codice** e puntano a una cartella Windows:
+
+```
+C:\Users\sarno\Desktop\import\clienti\{INGRESSO,TEMPORANEA,SUCCESSO,SCARTO}
+```
+
+Su un'altra macchina vanno modificati in tutte e tre le classi che li usano: `ClienteCsvController`, `ClienteScheduler` ed `ElaborazioneCsvService`. All'avvio e durante l'elaborazione le cartelle mancanti vengono create automaticamente.
 
 ## Regole di business
 
@@ -230,9 +320,9 @@ Il totale dell'ordine è la somma dei totali di riga.
 
 ## Documentazione e test delle API
 
-**Swagger / OpenAPI.** Il progetto include springdoc-openapi. Con la configurazione predefinita la UI è raggiungibile su `http://localhost:8080/swagger-ui.html`. `SecurityConfig` lascia libero solo `/api/log/login`, quindi anche le pagine Swagger richiedono il token JWT.
+**Swagger / OpenAPI.** Il progetto include springdoc-openapi. Con la configurazione predefinita la UI è raggiungibile su `http://localhost:8080/swagger-ui.html`. `SecurityConfig` richiede il token solo per `/reparti/**`, quindi la UI di Swagger è raggiungibile senza autenticazione.
 
-**Postman.** La cartella `postman/collections/Negozio` contiene una collezione con le richieste per tutte le risorse (inserimento, modifica, elenco, dettaglio, eliminazione), e la generazione della fattura. Per usarla importare la cartella in Postman, eseguire il login con `POST /api/log/login` e inserire il token nell'header `Authorization: Bearer`.
+**Postman.** La cartella `postman/collections/Negozio` contiene una collezione con le richieste per tutte le risorse (inserimento, modifica, elenco, dettaglio, eliminazione), la generazione della fattura e il caricamento del CSV dei clienti (`ControlloCsv`; il campo del form-data deve chiamarsi `file`). Per usarla importare la cartella in Postman, eseguire il login con `POST /api/log/login` e inserire il token nell'header `Authorization: Bearer` per le richieste ai reparti.
 
 **Test automatici.** È presente un solo test (`NegozioApplicationTests.contextLoads`) che verifica l'avvio del contesto Spring; richiede quindi database raggiungibile e `jwt.secret` configurato.
 
@@ -256,6 +346,9 @@ Il file generato si trova in `target/` (`negozio-0.0.1-SNAPSHOT.war`).
 
 ## Possibili sviluppi
 
+- Estendere la protezione JWT a tutte le classi (oggi solo `/reparti/**`), ad esempio con `anyRequest().authenticated()` in `SecurityConfig` e rimuovendo la restrizione in `JwtFilter.shouldNotFilter`.
+- Rendere configurabili i percorsi delle cartelle CSV (ad esempio tramite `application.properties`) e usare un solo punto di elaborazione, evitando la logica duplicata tra `ClienteScheduler` ed `ElaborazioneCsvService.importaCsv`.
+- Controllare i duplicati (ad esempio per email) durante l'importazione dei clienti e restituire l'esito dell'elaborazione al chiamante.
 - Salvare le password con hash (ad esempio BCrypt) invece che in chiaro.
 - Spostare credenziali del database e chiave JWT fuori da `application.properties`.
 - Aggiungere test di unità e di integrazione per le regole di calcolo degli ordini.
