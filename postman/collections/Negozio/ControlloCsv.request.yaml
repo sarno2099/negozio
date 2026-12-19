@@ -1,0 +1,13 @@
+$kind: http-request
+url: http://localhost:8080/negozio/api/clienti/importa-csv
+method: POST
+body:
+  type: formdata
+  content:
+    - type: file
+      key: profile
+      src:
+        - /C:/Users/sarno/Desktop/import/clienti/INGRESSO/clienti_sbagliato.csv
+      description: ""
+      disabled: false
+order: 19000
